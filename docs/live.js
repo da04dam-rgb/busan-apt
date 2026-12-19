@@ -7,7 +7,7 @@
   const AREA = [55, 120];          // 전용면적 ㎡ (24평형 ~ 42평형대)
   const START = '202401';          // 수집 시작 연월
   const REFRESH = 3;               // 매번 다시 받는 최근 개월 수
-  const CONC = 5;                  // 동시 요청 수
+  const CONC = 2;                  // 동시 요청 수 (너무 많으면 국토부가 초당 한도로 막음)
   const L = gs => gs.map(g => GU[g]);
 
   // 관심 단지: match = 단지명 키워드 묶음(묶음 안 단어는 모두 포함, 묶음끼리는 하나만 맞으면 됨)
@@ -89,18 +89,24 @@
   const targetsFor = (lawd, dong, apt) => TARGETS.filter(t => match(t, lawd, dong, apt)).map(t => t.id);
 
   class Fatal extends Error {}
+  let limitHits = 0;
 
   /* ── API 호출 ── */
   async function call(kind, lawd, ym, page, key) {
     const k = key.includes('%') ? key : encodeURIComponent(key);
     const url = `${EP[kind]}?serviceKey=${k}&LAWD_CD=${lawd}&DEAL_YMD=${ym}&pageNo=${page}&numOfRows=1000`;
     let last;
-    for (let a = 0; a < 3; a++) {
+    for (let a = 0; a < 6; a++) {
       try {
         const r = await fetch(url);
         const text = await r.text();
         if (/SERVICE_KEY|SERVICE KEY/.test(text)) throw new Fatal('인증키가 올바르지 않거나 아직 승인 전입니다. (' + ((text.match(/<returnAuthMsg>([^<]*)/) || [])[1] || r.status) + ')');
-        if (/LIMITED_NUMBER_OF_SERVICE_REQUESTS/.test(text)) throw new Fatal('오늘 API 호출 한도를 넘었습니다. 내일 다시 열어 주세요.');
+        if (/LIMITED_NUMBER_OF_SERVICE_REQUESTS/.test(text)) {   // 초당 한도면 잠깐 쉬었다 재시도
+          limitHits++;
+          if (limitHits > 40) throw new Fatal('국토부 API 호출 한도에 걸렸습니다. 잠시 뒤(또는 내일) 새로고침을 눌러 주세요.');
+          await new Promise(r => setTimeout(r, 1500 * (a + 1)));
+          last = new Error('호출 한도'); continue;
+        }
         const doc = new DOMParser().parseFromString(text, 'text/xml');
         const code = (doc.getElementsByTagName('resultCode')[0] || {}).textContent || '';
         if (!['00', '000'].includes(code.trim())) {
@@ -152,6 +158,7 @@
     }
     jobs.sort((a, b) => (refresh.has(b.ym) - refresh.has(a.ym)));
     let done = 0, failed = 0, fatal = null, added = 0;
+    limitHits = 0;
     onProgress && onProgress(0, jobs.length);
     const t0 = today();
     async function worker() {
@@ -227,7 +234,7 @@
   window.LIVE = {
     TARGETS, sync, build, clearCache, Fatal,
     hasKey: () => !!ls.get(KEY),
-    setKey: k => ls.set(KEY, k.trim()),
+    setKey: k => ls.set(KEY, k.replace(/\s+/g, '')),
     clearKey: () => ls.del(KEY),
     lastSync: () => ls.get('rtms:synced'),
   };
