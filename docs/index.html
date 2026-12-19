@@ -6,6 +6,7 @@
 <title>부산 관심단지 실거래가</title>
 <meta name="claude:search" content="부산 아파트 관심단지의 국토부 매매·전세 실거래가를 보여주는 모바일 대시보드. 새로 신고된 거래, 최근 거래 5건, 최고·최저가, 실거래 추이 그래프와 연도별 거래량을 단지별로 볼 수 있다.">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="live.js"></script>
 <style>
 :root{
   color-scheme:light;
@@ -72,6 +73,14 @@ td.r,th.r{text-align:right}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:5px;vertical-align:-1px}
 details{font-size:12px;color:var(--text-secondary)}
 details summary{cursor:pointer;padding:4px 0}
+.bar{height:6px;background:var(--bg);border-radius:3px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.status{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--text-secondary)}
+.btn{border:1px solid var(--line);background:var(--surface-1);color:var(--text-primary);border-radius:10px;padding:8px 14px;font-size:14px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.gear{border:0;background:none;font-size:13px;color:var(--accent);cursor:pointer;padding:4px}
+input.key{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-1);color:var(--text-primary);margin:8px 0}
+.err{color:var(--new);font-size:13px;margin-top:6px}
 .foot{color:var(--text-faint);font-size:11px;text-align:center;margin-top:18px}
 </style>
 </head>
@@ -80,10 +89,12 @@ details summary{cursor:pointer;padding:4px 0}
 
 <script>
 /* ───────── 데이터 로더 (예시 모드면 window.DEMO 사용) ───────── */
+let BUILT = null;
 const Data = window.DEMO || {
-  index: () => fetch('data/index.json?' + Date.now()).then(r => { if(!r.ok) throw new Error('index.json 없음'); return r.json(); }),
-  apt: id => fetch('data/apt/' + id + '.json?' + Date.now()).then(r => r.json()),
+  index: async () => { BUILT = LIVE.build(); return BUILT.idx; },
+  apt: async id => (BUILT || (BUILT = LIVE.build())).apts[id],
 };
+const SYNC = {running: false, done: 0, total: 0, err: null, added: 0};
 
 /* ───────── 포맷 ───────── */
 const won = v => {                       // 만원 → "12억 3,000"
@@ -113,7 +124,8 @@ function renderHome() {
 
   document.getElementById('app').innerHTML = `
     ${window.DEMO ? '<div class="banner"><b>예시 화면</b> — 무작위로 만든 가짜 숫자입니다. 실제 시세가 아닙니다.</div>' : ''}
-    <header><h1>부산 관심단지 실거래</h1><span class="sub">갱신 ${esc(IDX.updated)}</span></header>
+    <header><h1>부산 관심단지 실거래</h1>${window.DEMO ? '' : '<button class="gear" id="gear">설정</button>'}</header>
+    ${window.DEMO ? '' : statusCard()}
 
     <div class="card">
       <h2>새로 올라온 실거래 <small>최근 14일 신고</small></h2>
@@ -123,7 +135,7 @@ function renderHome() {
           <div class="pr"><b>${won(n[6])}</b></div>
           <div class="meta">${n[3].slice(2).replace(/-/g,'.')} 계약 · ${pyeong(n[4])}평형대 · ${n[5]}층</div>
           <div class="meta" style="text-align:right">${n[7].slice(5)} 확인</div>
-        </div>`).join('') : '<div class="empty">아직 새로 확인된 거래가 없습니다. 매일 자동으로 확인합니다.</div>'}
+        </div>`).join('') : '<div class="empty">아직 새로 확인된 거래가 없습니다. 앱을 열 때마다 국토부에 새 신고가 있는지 확인합니다.</div>'}
     </div>
 
     <div class="chips">${regions.map(r => `<button class="chip ${r === region ? 'on' : ''}" data-r="${r}">${r}</button>`).join('')}</div>
@@ -139,6 +151,8 @@ function renderHome() {
     <div class="foot">자료: 국토교통부 실거래가 공개시스템 (전용 ${IDX.area[0]}~${IDX.area[1]}㎡, 해제 거래 제외)<br>수집 기간 ${cov}</div>`;
 
   document.querySelectorAll('.chip').forEach(b => b.onclick = () => { region = b.dataset.r; renderHome(); });
+  const g = document.getElementById('gear'); if (g) g.onclick = () => { location.hash = 'settings'; };
+  const rb = document.getElementById('resync'); if (rb) rb.onclick = () => runSync();
   document.querySelectorAll('[data-id]').forEach(el => el.onclick = () => { location.hash = el.dataset.id; });
 }
 
@@ -285,12 +299,85 @@ function volChart(rows) {
 }
 
 /* ───────── 라우팅 ───────── */
+/* ───────── 동기화 상태 ───────── */
+function statusCard() {
+  if (SYNC.running) {
+    const p = SYNC.total ? Math.round(SYNC.done / SYNC.total * 100) : 0;
+    return `<div class="card"><div class="status"><span>국토부에서 실거래가 확인 중… ${SYNC.done}/${SYNC.total}</span><span>${p}%</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`;
+  }
+  if (SYNC.err) return `<div class="card"><div class="err">${esc(SYNC.err)}</div><div style="margin-top:8px;display:flex;gap:8px"><button class="btn" id="resync">다시 시도</button></div></div>`;
+  return `<div class="card"><div class="status"><span>마지막 확인 ${esc(IDX.updated)}${SYNC.added ? ` · 새 거래 <b>${SYNC.added}건</b>` : ''}</span><button class="btn" id="resync">새로고침</button></div></div>`;
+}
+
+async function runSync() {
+  if (window.DEMO || SYNC.running || !LIVE.hasKey()) return;
+  Object.assign(SYNC, {running: true, done: 0, total: 0, err: null});
+  const onHome = () => !location.hash || location.hash === '#';
+  if (onHome()) renderHome();
+  let last = 0;
+  try {
+    const r = await LIVE.sync((d, t) => {
+      SYNC.done = d; SYNC.total = t;
+      if (onHome() && Date.now() - last > 400) { last = Date.now(); IDX = LIVE.build().idx; renderHome(); }
+    });
+    SYNC.added = r.added;
+    if (r.failed) SYNC.err = `${r.failed}개 구간을 받지 못했습니다. 새로고침을 눌러 다시 시도하세요.`;
+  } catch (e) {
+    SYNC.err = e.message || String(e);
+  }
+  SYNC.running = false;
+  IDX = await Data.index();
+  if (onHome()) renderHome();
+}
+
+/* ───────── 설정 ───────── */
+function renderSettings() {
+  charts.forEach(c => c.destroy()); charts = [];
+  const none = IDX.targets.filter(t => !t.matched.length);
+  document.getElementById('app').innerHTML = `
+    <button class="back" id="back">‹ 목록</button>
+    <div class="title">설정</div>
+    <div class="card">
+      <h2>공공데이터포털 인증키</h2>
+      <div class="sub">data.go.kr 마이페이지의 <b>일반 인증키</b>를 붙여넣으세요. 이 기기 브라우저에만 저장됩니다.</div>
+      <input class="key" id="key" autocomplete="off" spellcheck="false" placeholder="${LIVE.hasKey() ? '저장됨 — 바꾸려면 새 키 입력' : '인증키 붙여넣기'}">
+      <div style="display:flex;gap:8px"><button class="btn primary" id="save">저장하고 불러오기</button></div>
+      <div class="err" id="kerr"></div>
+    </div>
+    <div class="card">
+      <h2>받아둔 자료</h2>
+      <div class="sub">처음 열 때 2024년 1월부터 불러오고, 이후에는 최근 3개월만 다시 확인합니다.</div>
+      <div style="margin-top:10px"><button class="btn" id="reset">전부 지우고 다시 받기</button></div>
+    </div>
+    <div class="card">
+      <h2>단지명 매칭 확인 <small>${none.length ? `매칭 없음 ${none.length}곳` : '모두 매칭됨'}</small></h2>
+      <table><tbody>${IDX.targets.map(t => `<tr><td><b>${esc(t.name)}</b></td><td class="sub">${t.matched.length ? t.matched.map(esc).join('<br>') : '<span class="err">없음</span>'}</td></tr>`).join('')}</tbody></table>
+      <details style="margin-top:10px"><summary>구별 국토부 단지명 전체 보기</summary>
+        ${Object.entries(IDX.namesByGu || {}).map(([g, ns]) => `<div style="margin-top:8px"><b>${esc(g)}</b><div>${ns.map(esc).join(', ')}</div></div>`).join('')}
+      </details>
+    </div>`;
+  document.getElementById('back').onclick = () => { location.hash = ''; };
+  document.getElementById('save').onclick = () => {
+    const v = document.getElementById('key').value.trim();
+    if (!v && !LIVE.hasKey()) { document.getElementById('kerr').textContent = '인증키를 입력하세요.'; return; }
+    if (v) LIVE.setKey(v);
+    SYNC.err = null; location.hash = ''; runSync();
+  };
+  document.getElementById('reset').onclick = () => { LIVE.clearCache(); SYNC.added = 0; location.hash = ''; Data.index().then(i => { IDX = i; runSync(); }); };
+  window.scrollTo(0, 0);
+}
+
 function route() {
   const m = location.hash.match(/^#([\w-]+)$/);
-  if (m) renderApt(m[1]); else renderHome();
+  if (m && m[1] === 'settings') renderSettings();
+  else if (m) renderApt(m[1]); else renderHome();
 }
-Data.index().then(idx => { IDX = idx; window.addEventListener('hashchange', route); route(); })
-  .catch(e => { document.getElementById('app').innerHTML = `<div class="card"><b>데이터가 아직 없습니다.</b><div class="empty">${esc(e.message)} — 수집기(collect.py)를 먼저 실행하세요.</div></div>`; });
+Data.index().then(idx => {
+  IDX = idx; window.addEventListener('hashchange', route);
+  if (!window.DEMO && !LIVE.hasKey()) location.hash = 'settings';
+  route();
+  runSync();
+}).catch(e => { document.getElementById('app').innerHTML = `<div class="card"><b>불러오지 못했습니다.</b><div class="empty">${esc(e.message)}</div></div>`; });
 </script>
 </body>
 </html>
