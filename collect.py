@@ -26,6 +26,11 @@ import requests
 
 import config
 
+try:
+    sys.stdout.reconfigure(line_buffering=True)   # 진행 상황을 바로 출력
+except Exception:
+    pass
+
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / "cache"
 OUT = ROOT / "docs" / "data"
@@ -129,9 +134,9 @@ def call(kind, lawd, ym, key, page):
     params = {"serviceKey": key, "LAWD_CD": lawd, "DEAL_YMD": ym,
               "pageNo": page, "numOfRows": 1000}
     last = None
-    for attempt in range(4):
+    for attempt in range(3):
         try:
-            r = requests.get(ENDPOINTS[kind], params=params, timeout=30)
+            r = requests.get(ENDPOINTS[kind], params=params, timeout=20)
             text = r.text
             if "SERVICE_KEY" in text or "SERVICE KEY" in text:
                 raise ApiFatal(f"인증키 오류: {text[:300]}")
@@ -218,7 +223,7 @@ def collect(refetch=False):
                     jobs.append((ym in refresh, ym, lawd))
         jobs.sort(key=lambda j: (not j[0], -int(j[1])))  # 갱신 대상 먼저
 
-        used = 0
+        used, fails, done = 0, 0, 0
         label = "매매" if kind == "T" else "전월세"
         print(f"[{label}] 대상 {len(jobs)}건 (구 {len(lawds)}개)")
         for _, ym, lawd in jobs:
@@ -235,8 +240,15 @@ def collect(refetch=False):
             except RuntimeError as e:
                 print(f"건너뜀: {e}")
                 used += 1
+                fails += 1
+                if fails >= 5 and done == 0:
+                    print("중단: 국토부 서버에 계속 연결되지 않습니다.")
+                    return False
                 continue
             used += n
+            done += 1
+            if done == 1 or done % 25 == 0:
+                print(f"[{label}] {ym} {lawd} … {done}/{len(jobs)} (거래 {len(recs)}건)")
             # 최초 확인일(seen) 유지 — 이미 받아둔 달에서 새로 생긴 거래만 오늘 날짜로 표시
             prev = {rkey(r): r.get("seen") for r in (old or {}).get("items", [])}
             for r in recs:
