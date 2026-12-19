@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>부산 관심단지 실거래가</title>
+<meta name="claude:search" content="부산 아파트 관심단지의 국토부 매매·전세 실거래가를 보여주는 모바일 대시보드. 새로 신고된 거래, 최근 거래 5건, 최고·최저가, 실거래 추이 그래프와 연도별 거래량을 단지별로 볼 수 있다.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f6f6f4;--surface-1:#ffffff;--line:#e6e6e2;
+  --text-primary:#191919;--text-secondary:#666666;--text-faint:#8d8d8d;
+  --series-1:#257de0;--series-2:#f47230;--accent:#257de0;--new:#ec4647;
+  --grid:#ececec;
+}
+@media (prefers-color-scheme:dark){
+  :root{color-scheme:dark;--bg:#111111;--surface-1:#191919;--line:#2c2c2c;
+    --text-primary:#efefef;--text-secondary:#9c9c9c;--text-faint:#777;
+    --series-1:#338ced;--series-2:#e76624;--accent:#338ced;--new:#eb6263;--grid:#2a2a2a}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text-primary);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;
+  font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:12px 14px 60px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:6px 2px 12px}
+h1{font-size:20px;margin:0;letter-spacing:-.3px}
+.sub{color:var(--text-secondary);font-size:12px}
+.card{background:var(--surface-1);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+.card h2 small{font-weight:400;color:var(--text-secondary);font-size:12px}
+.banner{background:#fff4e5;color:#7a4a00;border:1px solid #f2c47a;border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:12px}
+@media (prefers-color-scheme:dark){.banner{background:#2d2210;color:#f2c47a;border-color:#6b4d16}}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface-1);color:var(--text-primary);
+  padding:6px 12px;border-radius:999px;font-size:13px;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--text-primary);color:var(--surface-1);border-color:var(--text-primary)}
+.list .row{display:flex;justify-content:space-between;align-items:center;padding:11px 2px;border-top:1px solid var(--line);cursor:pointer}
+.list .row:first-child{border-top:0}
+.list .nm{font-weight:600}
+.list .meta{color:var(--text-secondary);font-size:12px}
+.list .pr{text-align:right;font-variant-numeric:tabular-nums}
+.list .pr b{font-size:15px}
+.badge{display:inline-block;background:var(--new);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;margin-left:5px;vertical-align:2px}
+.newrow{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}
+.newrow:first-of-type{border-top:0}
+.kind{font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;margin-right:5px;color:#fff}
+.kind.T{background:var(--series-1)}.kind.R{background:var(--series-2)}
+.empty{color:var(--text-secondary);font-size:13px;padding:6px 0}
+.back{border:0;background:none;color:var(--accent);font-size:15px;padding:4px 0;cursor:pointer}
+.title{font-size:22px;font-weight:700;margin:2px 0 2px;letter-spacing:-.4px}
+.seg{display:flex;background:var(--bg);border-radius:10px;padding:3px;margin:10px 0}
+.seg button{flex:1;border:0;background:none;padding:8px;border-radius:8px;font-size:14px;color:var(--text-secondary);cursor:pointer}
+.seg button.on{background:var(--surface-1);color:var(--text-primary);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.hero .lbl{color:var(--text-secondary);font-size:12px}
+.hero .big{font-size:30px;font-weight:800;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+.hero .det{color:var(--text-secondary);font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--bg);border-radius:10px;padding:10px 12px}
+.stat .lbl{font-size:12px;color:var(--text-secondary)}
+.stat .v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.stat .d{font-size:12px;color:var(--text-secondary)}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th{color:var(--text-secondary);font-weight:500;text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:8px 4px;border-bottom:1px solid var(--line)}
+td.r,th.r{text-align:right}
+.chartbox{position:relative;height:240px}
+.chartbox.sm{height:180px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--text-secondary);margin-bottom:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:5px;vertical-align:-1px}
+details{font-size:12px;color:var(--text-secondary)}
+details summary{cursor:pointer;padding:4px 0}
+.foot{color:var(--text-faint);font-size:11px;text-align:center;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="empty">불러오는 중…</div></div>
+
+<script>
+/* ───────── 데이터 로더 (예시 모드면 window.DEMO 사용) ───────── */
+const Data = window.DEMO || {
+  index: () => fetch('data/index.json?' + Date.now()).then(r => { if(!r.ok) throw new Error('index.json 없음'); return r.json(); }),
+  apt: id => fetch('data/apt/' + id + '.json?' + Date.now()).then(r => r.json()),
+};
+
+/* ───────── 포맷 ───────── */
+const won = v => {                       // 만원 → "12억 3,000"
+  if (v == null) return '-';
+  const e = Math.floor(v / 10000), m = v % 10000;
+  if (!e) return m.toLocaleString() + '만';
+  return e + '억' + (m ? ' ' + m.toLocaleString() : '');
+};
+const pyeong = a => a < 63 ? 24 : a < 71 ? 26 : a < 79 ? 29 : a < 92 ? 34 : a < 106 ? 39 : 42;
+const typeKey = a => Math.floor(a);                       // 59.97 → 59 타입
+const typeLabel = k => `${k}㎡ · ${pyeong(k)}평형대`;
+const KN = {T: '매매', R: '전세'};
+const thisYear = new Date().getFullYear();
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+let IDX = null, region = '전체', charts = [];
+const state = {kind: 'T', type: 'all'};
+
+/* ───────── 홈 ───────── */
+function renderHome() {
+  charts.forEach(c => c.destroy()); charts = [];
+  const regions = ['전체', ...new Set(IDX.targets.map(t => t.region))];
+  const newIds = new Set(IDX.new.map(n => n[0]));
+  const list = IDX.targets.filter(t => region === '전체' || t.region === region);
+  const cov = IDX.coverage.T ? `${IDX.coverage.T[0].slice(0,4)}.${IDX.coverage.T[0].slice(4)} ~ ${IDX.coverage.T[1].slice(0,4)}.${IDX.coverage.T[1].slice(4)}` : '수집 전';
+
+  document.getElementById('app').innerHTML = `
+    ${window.DEMO ? '<div class="banner"><b>예시 화면</b> — 무작위로 만든 가짜 숫자입니다. 실제 시세가 아닙니다.</div>' : ''}
+    <header><h1>부산 관심단지 실거래</h1><span class="sub">갱신 ${esc(IDX.updated)}</span></header>
+
+    <div class="card">
+      <h2>새로 올라온 실거래 <small>최근 14일 신고</small></h2>
+      ${IDX.new.length ? IDX.new.slice(0, 12).map(n => `
+        <div class="newrow" data-id="${n[0]}">
+          <div><span class="kind ${n[2]}">${KN[n[2]]}</span><b>${esc(n[1])}</b></div>
+          <div class="pr"><b>${won(n[6])}</b></div>
+          <div class="meta">${n[3].slice(2).replace(/-/g,'.')} 계약 · ${pyeong(n[4])}평형대 · ${n[5]}층</div>
+          <div class="meta" style="text-align:right">${n[7].slice(5)} 확인</div>
+        </div>`).join('') : '<div class="empty">아직 새로 확인된 거래가 없습니다. 매일 자동으로 확인합니다.</div>'}
+    </div>
+
+    <div class="chips">${regions.map(r => `<button class="chip ${r === region ? 'on' : ''}" data-r="${r}">${r}</button>`).join('')}</div>
+
+    <div class="card list">
+      ${list.map(t => `
+        <div class="row" data-id="${t.id}">
+          <div><div class="nm">${esc(t.name)}${newIds.has(t.id) ? '<span class="badge">NEW</span>' : ''}</div>
+            <div class="meta">매매 ${t.nT.toLocaleString()} · 전세 ${t.nR.toLocaleString()}건</div></div>
+          <div class="pr">${t.lastT ? `<b>${won(t.lastT[2])}</b><div class="meta">${t.lastT[0].slice(2).replace(/-/g,'.')} · ${pyeong(t.lastT[1])}평</div>` : '<span class="meta">거래 없음</span>'}</div>
+        </div>`).join('')}
+    </div>
+    <div class="foot">자료: 국토교통부 실거래가 공개시스템 (전용 ${IDX.area[0]}~${IDX.area[1]}㎡, 해제 거래 제외)<br>수집 기간 ${cov}</div>`;
+
+  document.querySelectorAll('.chip').forEach(b => b.onclick = () => { region = b.dataset.r; renderHome(); });
+  document.querySelectorAll('[data-id]').forEach(el => el.onclick = () => { location.hash = el.dataset.id; });
+}
+
+/* ───────── 단지 상세 ───────── */
+async function renderApt(id) {
+  const meta = IDX.targets.find(t => t.id === id);
+  if (!meta) { location.hash = ''; return; }
+  const app = document.getElementById('app');
+  app.innerHTML = '<div class="empty">불러오는 중…</div>';
+  const data = await Data.apt(id);
+  const all = data.trades.map(r => ({k: r[0], date: r[1], area: r[2], floor: r[3], price: r[4], seen: r[5], dong: r[6], apt: r[7], t: typeKey(r[2])}));
+  const cnt = {}; all.filter(r => r.k === 'T').forEach(r => cnt[r.t] = (cnt[r.t] || 0) + 1);
+  const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+  state.type = top ? +top : 'all';
+  draw();
+
+  function draw() {
+    charts.forEach(c => c.destroy()); charts = [];
+    const ofKind = all.filter(r => r.k === state.kind);
+    const types = [...new Set(ofKind.map(r => r.t))].sort((a, b) => a - b);
+    if (state.type !== 'all' && !types.includes(state.type)) state.type = 'all';
+    const rows = ofKind.filter(r => state.type === 'all' || r.t === state.type);
+    const latest = rows[rows.length - 1];
+    const recent = rows.slice(-5).reverse();
+    const hi = rows.reduce((a, r) => !a || r.price > a.price ? r : a, null);
+    const lo = rows.reduce((a, r) => !a || r.price < a.price ? r : a, null);
+    const yNow = rows.filter(r => +r.date.slice(0, 4) === thisYear).length;
+    const yPrev = rows.filter(r => +r.date.slice(0, 4) === thisYear - 1).length;
+    const kn = KN[state.kind];
+
+    app.innerHTML = `
+      ${window.DEMO ? '<div class="banner"><b>예시 화면</b> — 가짜 숫자입니다.</div>' : ''}
+      <button class="back" id="back">‹ 목록</button>
+      <div class="title">${esc(meta.name)}</div>
+      <div class="sub">${meta.region}${meta.matched?.length ? ' · 국토부 단지명: ' + meta.matched.map(m => esc(m.split(' ').slice(1).join(' '))).filter((v,i,a)=>a.indexOf(v)===i).join(', ') : ''}</div>
+
+      <div class="seg">${['T', 'R'].map(k => `<button data-k="${k}" class="${state.kind === k ? 'on' : ''}">${KN[k]}</button>`).join('')}</div>
+      <div class="chips">
+        <button class="chip ${state.type === 'all' ? 'on' : ''}" data-t="all">전체 평형</button>
+        ${types.map(t => `<button class="chip ${state.type === t ? 'on' : ''}" data-t="${t}">${typeLabel(t)}</button>`).join('')}
+      </div>
+
+      ${!rows.length ? `<div class="card"><div class="empty">${kn} 거래 기록이 없습니다.</div></div>` : `
+      <div class="card hero">
+        <div class="lbl">가장 최근 ${kn} 실거래${latest.seen && (Date.now() - new Date(latest.seen)) < 14 * 864e5 ? '<span class="badge">NEW</span>' : ''}</div>
+        <div class="big">${won(latest.price)}</div>
+        <div class="det">${latest.date} 계약 · 전용 ${latest.area}㎡ (${pyeong(latest.area)}평형대) · ${latest.floor}층</div>
+      </div>
+
+      <div class="card">
+        <h2>최고·최저 ${kn}가 <small>${state.type === 'all' ? '전체 평형 기준' : typeLabel(state.type)}</small></h2>
+        <div class="grid2">
+          <div class="stat"><div class="lbl">최고점 (${rows[0].date.slice(0,4)}년 이후)</div><div class="v">${won(hi.price)}</div><div class="d">${hi.date.slice(0,4)}년 ${+hi.date.slice(5,7)}월 · ${pyeong(hi.area)}평형대 · ${hi.floor}층</div></div>
+          <div class="stat"><div class="lbl">최저점 (${rows[0].date.slice(0,4)}년 이후)</div><div class="v">${won(lo.price)}</div><div class="d">${lo.date.slice(0,4)}년 ${+lo.date.slice(5,7)}월 · ${pyeong(lo.area)}평형대 · ${lo.floor}층</div></div>
+          <div class="stat"><div class="lbl">올해(${thisYear}) 거래량</div><div class="v">${yNow}건</div><div class="d">작년 ${yPrev}건</div></div>
+          <div class="stat"><div class="lbl">전체 기록</div><div class="v">${rows.length.toLocaleString()}건</div><div class="d">${rows[0].date.slice(0,4)}년부터</div></div>
+        </div>
+        ${state.type === 'all' && types.length > 1 ? '<div class="sub" style="margin-top:8px">평형을 고르면 같은 평형끼리 비교한 최고·최저가 나옵니다.</div>' : ''}
+      </div>
+
+      <div class="card">
+        <h2>최근 거래 5건</h2>
+        <table><thead><tr><th>계약일</th><th>평형</th><th class="r">층</th><th class="r">${kn}가</th></tr></thead>
+        <tbody>${recent.map(r => `<tr><td>${r.date}${r.seen && (Date.now() - new Date(r.seen)) < 14 * 864e5 ? '<span class="badge">N</span>' : ''}</td><td>${r.area}㎡ <span class="sub">${pyeong(r.area)}평</span></td><td class="r">${r.floor}</td><td class="r"><b>${won(r.price)}</b></td></tr>`).join('')}</tbody></table>
+      </div>
+
+      <div class="card">
+        <h2>실거래 추이 <small>${state.type === 'all' ? '점: 개별 거래 (평형을 고르면 평균선 표시)' : '점: 개별 거래 · 선: 분기 평균'}</small></h2>
+        <div class="chips" id="range">${[['1','최근 1년'],['all','전체']].map(([v,l]) => `<button class="chip ${(state.range||'all')===v?'on':''}" data-v="${v}">${l}</button>`).join('')}</div>
+        <div class="chartbox"><canvas id="trend" aria-label="${kn} 실거래 추이"></canvas></div>
+      </div>
+
+      <div class="card">
+        <h2>연도별 거래량 <small>올해 ${yNow}건</small></h2>
+        <div class="chartbox sm"><canvas id="vol" aria-label="연도별 거래량"></canvas></div>
+        <details><summary>표로 보기</summary>
+          <table><tbody>${yearly(rows).map(([y, n]) => `<tr><td>${y}년</td><td class="r">${n}건</td></tr>`).reverse().join('')}</tbody></table>
+        </details>
+      </div>`}
+      <div class="foot">자료: 국토교통부 실거래가 (해제 거래 제외${state.kind === 'R' ? ', 월세 제외' : ''})</div>`;
+
+    app.querySelector('#back').onclick = () => { location.hash = ''; };
+    app.querySelectorAll('.seg button').forEach(b => b.onclick = () => { state.kind = b.dataset.k; draw(); });
+    app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { state.type = b.dataset.t === 'all' ? 'all' : +b.dataset.t; draw(); });
+    app.querySelectorAll('#range [data-v]').forEach(b => b.onclick = () => { state.range = b.dataset.v; draw(); });
+    if (rows.length) { trendChart(rows); volChart(rows); }
+    window.scrollTo(0, 0);
+  }
+}
+
+function yearly(rows) {
+  const m = {};
+  rows.forEach(r => { const y = +r.date.slice(0, 4); m[y] = (m[y] || 0) + 1; });
+  const ys = Object.keys(m).map(Number);
+  if (!ys.length) return [];
+  const out = [];
+  for (let y = Math.min(...ys); y <= Math.max(thisYear, ...ys); y++) out.push([y, m[y] || 0]);
+  return out;
+}
+
+const decYear = d => +d.slice(0, 4) + (+d.slice(5, 7) - 1) / 12 + (+d.slice(8, 10) - 1) / 365;
+
+function trendChart(rows) {
+  const range = state.range || 'all';
+  const from = range === 'all' ? -Infinity : thisYear + (new Date().getMonth() / 12) - +range;
+  const rs = rows.filter(r => decYear(r.date) >= from);
+  const color = css(state.kind === 'T' ? '--series-1' : '--series-2');
+  const pts = rs.map(r => ({x: decYear(r.date), y: r.price / 10000, r}));
+  const byM = {};
+  if (state.type !== 'all') rs.forEach(r => { const q = Math.ceil(+r.date.slice(5, 7) / 3); const k = r.date.slice(0, 4) + '-Q' + q; (byM[k] = byM[k] || []).push(r.price); });
+  const avg = Object.keys(byM).sort().map(k => ({x: +k.slice(0, 4) + (+k.slice(6) - 0.5) / 4, y: byM[k].reduce((a, b) => a + b, 0) / byM[k].length / 10000, n: byM[k].length, k: k.slice(2, 4) + '년 ' + k.slice(6) + '분기'}));
+  const grid = css('--grid'), txt = css('--text-secondary');
+  charts.push(new Chart(document.getElementById('trend'), {
+    data: {datasets: [
+      {type: 'scatter', label: '개별 거래', data: pts, backgroundColor: color + (state.type === 'all' ? '88' : '55'), borderColor: color + '00', pointRadius: 3, pointHoverRadius: 6, order: 2},
+      {type: 'line', label: '분기 평균', data: avg, borderColor: color, borderWidth: 2, pointRadius: 0, pointHitRadius: 8, cubicInterpolationMode: 'monotone', order: 1},
+    ]},
+    options: {
+      maintainAspectRatio: false, animation: false,
+      interaction: {mode: 'nearest', intersect: false},
+      plugins: {legend: {display: false}, tooltip: {callbacks: {
+        title: items => { const p = items[0].raw; return p.r ? p.r.date : p.k + ' 평균'; },
+        label: c => { const p = c.raw; return p.r ? `${won(p.r.price)} · ${p.r.area}㎡ · ${p.r.floor}층` : `${won(Math.round(p.y * 10000))} (${p.n}건)`; },
+      }}},
+      scales: {
+        x: {type: 'linear', grid: {color: grid}, ticks: {color: txt, stepSize: 0.5, callback: v => Math.abs(v * 2 - Math.round(v * 2)) < 1e-6 ? (Number.isInteger(v) ? String(v).slice(2) + '년' : '7월') : ''}},
+        y: {grid: {color: grid}, ticks: {color: txt, callback: v => v + '억'}},
+      },
+    },
+  }));
+}
+
+function volChart(rows) {
+  const ys = yearly(rows);
+  const c1 = css(state.kind === 'T' ? '--series-1' : '--series-2'), grid = css('--grid'), txt = css('--text-secondary');
+  charts.push(new Chart(document.getElementById('vol'), {
+    type: 'bar',
+    data: {labels: ys.map(y => y[0] + '년'), datasets: [{label: '거래량', data: ys.map(y => y[1]),
+      backgroundColor: ys.map(y => y[0] === thisYear ? c1 : c1 + '80'), borderRadius: 4, borderSkipped: 'bottom', maxBarThickness: 22}]},
+    options: {maintainAspectRatio: false, animation: false,
+      plugins: {legend: {display: false}, tooltip: {callbacks: {title: i => i[0].label + (parseInt(i[0].label) === thisYear ? ' (진행 중)' : ''), label: c => c.raw + '건'}}},
+      scales: {x: {grid: {display: false}, ticks: {color: txt}}, y: {beginAtZero: true, grid: {color: grid}, ticks: {color: txt, precision: 0}}}},
+  }));
+}
+
+/* ───────── 라우팅 ───────── */
+function route() {
+  const m = location.hash.match(/^#([\w-]+)$/);
+  if (m) renderApt(m[1]); else renderHome();
+}
+Data.index().then(idx => { IDX = idx; window.addEventListener('hashchange', route); route(); })
+  .catch(e => { document.getElementById('app').innerHTML = `<div class="card"><b>데이터가 아직 없습니다.</b><div class="empty">${esc(e.message)} — 수집기(collect.py)를 먼저 실행하세요.</div></div>`; });
+</script>
+</body>
+</html>
