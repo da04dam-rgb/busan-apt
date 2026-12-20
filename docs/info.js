@@ -22,7 +22,7 @@ window.APT_INFO = {
   'daeyeon-lotte-legend':        {hh: 3149, pk: 3706, r: 1.18},
   'namcheon-thesharp':           {hh: 975,  pk: 1194, r: 1.22},
   'namcheon-xi':                 {hh: 913,  pk: 1304, r: 1.43},
-  'namcheon-kcc-kolon':          {hh: 987,  pk: 1892, r: 1.92},
+  'namcheon-kcc-kolon':          {hh: 987,  pk: 1915, r: 1.94},
   'namcheon-kumho':              {hh: 421,  pk: 522,  r: 1.24},
   'gwangan-xi':                  {hh: 971,  pk: null, r: 1.14},
   'gwangan-ssangyong':           {hh: 928,  pk: 1124, r: 1.21},
