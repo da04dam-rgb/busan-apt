@@ -7,7 +7,7 @@ window.APT_INFO = {
   'myeongryun-tradium':          {hh: 874,  pk: 1098, r: 1.25},
   'jangjeon-raemian':            {hh: 1938, pk: 2356, r: 1.21},
   'jangjeon-raemian-forestige':  {hh: null, pk: null, r: null, note: '웹에서 확인되지 않음'},
-  'busan-raemian-forestige':     {hh: 4043, pk: 4914, r: 1.2},
+  'busan-raemian-forestige':     {hh: 4043, pk: 4914, r: 1.22, note: '3개 단지 36개동 · 2024년 9월 사용승인'},
   'sajik-lotte-classic':         {hh: 1064, pk: 1395, r: 1.31},
   'sajik-asiad-ssangyong':       {hh: 914,  pk: 983,  r: 1.08},
   'geoje-raycounty':             {hh: 4470, pk: 5442, r: 1.22},
