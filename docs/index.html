@@ -6,7 +6,7 @@
 <title>부산 관심단지 실거래가</title>
 <meta name="claude:search" content="부산 아파트 관심단지의 국토부 매매·전세 실거래가를 보여주는 모바일 대시보드. 새로 신고된 거래, 최근 거래 5건, 최고·최저가, 실거래 추이 그래프와 연도별 거래량을 단지별로 볼 수 있다.">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="live.js?v=4"></script>
+<script src="live.js?v=5"></script>
 <style>
 :root{
   color-scheme:light;
@@ -81,6 +81,11 @@ details summary{cursor:pointer;padding:4px 0}
 .gear{border:0;background:none;font-size:13px;color:var(--accent);cursor:pointer;padding:4px}
 input.key{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-1);color:var(--text-primary);margin:8px 0}
 .err{color:var(--new);font-size:13px;margin-top:6px}
+.flow td{padding:7px 4px}
+.flow .mbar{position:relative;height:8px;background:var(--bg);border-radius:4px;min-width:60px}
+.flow .mbar i{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--fc);opacity:.35}
+.flow .mbar b{position:absolute;top:-2px;width:4px;height:12px;border-radius:2px;background:var(--fc);margin-left:-2px}
+.more{width:100%;margin-top:8px}
 .foot{color:var(--text-faint);font-size:11px;text-align:center;margin-top:18px}
 </style>
 </head>
@@ -170,6 +175,7 @@ async function renderApt(id) {
   else if (state.kind === 'S' && !all.some(r => r.k === 'S')) state.kind = 'T';
   const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
   state.type = top ? +top : 'all';
+  state.showAll = false;
   draw();
 
   function draw() {
@@ -179,7 +185,15 @@ async function renderApt(id) {
     if (state.type !== 'all' && !types.includes(state.type)) state.type = 'all';
     const rows = ofKind.filter(r => state.type === 'all' || r.t === state.type);
     const latest = rows[rows.length - 1];
-    const recent = rows.slice(-5).reverse();
+    const pad2 = n => String(n).padStart(2, '0');
+    const now = new Date(), months12 = [];
+    for (let i = 0; i < 12; i++) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); months12.push(`${d.getFullYear()}-${pad2(d.getMonth() + 1)}`); }
+    const recent = rows.filter(r => r.date.slice(0, 7) >= months12[11]).reverse();
+    const flow = months12.map(m => { const ps = recent.filter(r => r.date.startsWith(m)).map(r => r.price); return {m, n: ps.length, avg: ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length) : null, min: ps.length ? Math.min(...ps) : null, max: ps.length ? Math.max(...ps) : null}; });
+    const fLo = Math.min(...recent.map(r => r.price)), fHi = Math.max(...recent.map(r => r.price));
+    const pos = v => fHi > fLo ? ((v - fLo) / (fHi - fLo) * 100).toFixed(1) : 50;
+    const eok = v => (v / 10000).toFixed(v >= 100000 ? 1 : 2).replace(/\.?0+$/, '') + '억';
+    const showN = state.showAll ? recent.length : 10;
     const hi = rows.reduce((a, r) => !a || r.price > a.price ? r : a, null);
     const lo = rows.reduce((a, r) => !a || r.price < a.price ? r : a, null);
     const yNow = rows.filter(r => +r.date.slice(0, 4) === thisYear).length;
@@ -217,9 +231,19 @@ async function renderApt(id) {
       </div>
 
       <div class="card">
-        <h2>최근 거래 5건</h2>
-        <table><thead><tr><th>계약일</th><th>평형</th><th class="r">층</th><th class="r">${kn}가</th></tr></thead>
-        <tbody>${recent.map(r => `<tr><td>${r.date}${r.seen && (Date.now() - new Date(r.seen)) < 14 * 864e5 ? '<span class="badge">N</span>' : ''}</td><td>${r.area}㎡ <span class="sub">${pyeong(r.area)}평</span></td><td class="r">${r.floor}</td><td class="r"><b>${won(r.price)}</b></td></tr>`).join('')}</tbody></table>
+        <h2>최근 12개월 흐름 <small>${state.type === 'all' ? '전체 평형' : typeLabel(state.type)} · ${recent.length}건</small></h2>
+        ${recent.length ? `<table class="flow" style="--fc:var(${COL[state.kind]})"><thead><tr><th>월</th><th class="r">건수</th><th class="r">평균</th><th>최저~최고</th></tr></thead><tbody>
+        ${flow.map(f => `<tr><td>${f.m.slice(2).replace('-', '.')}</td><td class="r">${f.n || '-'}</td><td class="r">${f.n ? '<b>' + eok(f.avg) + '</b>' : '-'}</td>
+          <td>${f.n ? `<div class="mbar" title="${won(f.min)} ~ ${won(f.max)}"><i style="left:${pos(f.min)}%;width:${Math.max(pos(f.max) - pos(f.min), 1.5)}%"></i><b style="left:${pos(f.avg)}%"></b></div><div class="sub">${eok(f.min)}${f.max !== f.min ? ' ~ ' + eok(f.max) : ''}</div>` : ''}</td></tr>`).join('')}
+        </tbody></table>
+        ${state.type === 'all' && types.length > 1 ? '<div class="sub" style="margin-top:6px">평형이 섞이면 평균이 흔들립니다. 위에서 평형을 고르면 흐름이 더 정확해요.</div>' : ''}` : `<div class="empty">최근 12개월 ${kn} 거래가 없습니다.</div>`}
+      </div>
+
+      <div class="card">
+        <h2>최근 12개월 거래 내역 <small>${recent.length}건</small></h2>
+        ${recent.length ? `<table><thead><tr><th>계약일</th><th>평형</th><th class="r">층</th><th class="r">${kn}가</th></tr></thead>
+        <tbody>${recent.slice(0, showN).map(r => `<tr><td>${r.date.slice(2)}${r.seen && (Date.now() - new Date(r.seen)) < 14 * 864e5 ? '<span class="badge">N</span>' : ''}</td><td>${Math.floor(r.area)}㎡ <span class="sub">${pyeong(r.area)}평</span></td><td class="r">${r.floor}</td><td class="r"><b>${won(r.price)}</b></td></tr>`).join('')}</tbody></table>
+        ${recent.length > 10 ? `<button class="btn more" id="more">${state.showAll ? '접기' : `전체 ${recent.length}건 보기`}</button>` : ''}` : `<div class="empty">거래 없음</div>`}
       </div>
 
       <div class="card">
@@ -241,8 +265,9 @@ async function renderApt(id) {
     app.querySelectorAll('.seg button').forEach(b => b.onclick = () => { state.kind = b.dataset.k; draw(); });
     app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { state.type = b.dataset.t === 'all' ? 'all' : +b.dataset.t; draw(); });
     app.querySelectorAll('#range [data-v]').forEach(b => b.onclick = () => { state.range = b.dataset.v; draw(); });
+    const mb = app.querySelector('#more'); if (mb) mb.onclick = () => { const y = scrollY; state.showAll = !state.showAll; draw.keepScroll = true; draw(); draw.keepScroll = false; window.scrollTo(0, y); };
     if (rows.length) { trendChart(rows); volChart(rows); }
-    window.scrollTo(0, 0);
+    if (!draw.keepScroll) window.scrollTo(0, 0);
   }
 }
 
