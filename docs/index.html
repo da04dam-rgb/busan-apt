@@ -134,7 +134,9 @@ function renderHome() {
   charts.forEach(c => c.destroy()); charts = [];
   const regions = ['전체', ...new Set(IDX.targets.map(t => t.region))];
   const newIds = new Set(IDX.new.map(n => n[0]));
-  const list = IDX.targets.filter(t => region === '전체' || t.region === region);
+  const lastDate = t => t.lastT ? t.lastT[0] : '';
+  const list = IDX.targets.filter(t => region === '전체' || t.region === region)
+    .sort((a, b) => lastDate(b).localeCompare(lastDate(a)) || ((b.lastR || [''])[0]).localeCompare((a.lastR || [''])[0]));
   const cov = IDX.coverage.T ? `${IDX.coverage.T[0].slice(0,4)}.${IDX.coverage.T[0].slice(4)} ~ ${IDX.coverage.T[1].slice(0,4)}.${IDX.coverage.T[1].slice(4)}` : '수집 전';
 
   document.getElementById('app').innerHTML = `
