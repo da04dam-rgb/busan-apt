@@ -3,7 +3,7 @@
  * - 인증키와 받아온 거래는 이 기기의 브라우저(localStorage)에만 저장됩니다.
  */
 (() => {
-  const GU = {'부산진구': '26230', '동래구': '26260', '남구': '26290', '해운대구': '26350', '금정구': '26410', '연제구': '26470', '수영구': '26500'};
+  const GU = {'부산진구': '26230', '동래구': '26260', '남구': '26290', '해운대구': '26350', '금정구': '26410', '연제구': '26470', '수영구': '26500', '강서구': '26440'};
   const AREA = [55, 120];          // 전용면적 ㎡ (24평형 ~ 42평형대)
   const START = '202401';          // 수집 시작 연월
   const REFRESH = 3;               // 매번 다시 받는 최근 개월 수
@@ -44,6 +44,42 @@
     {id: 'centum-leel', name: '센텀르엘', region: '해운대구', lawd: L(['해운대구']), match: [['르엘']]},
     {id: 'venuev', name: '베뉴브', region: '해운대구', lawd: L(['해운대구']), match: [['베뉴브']]},
     {id: 'centum-park', name: '센텀파크', region: '해운대구', lawd: L(['해운대구']), match: [['센텀파크']]},
+    {id: 'mj-ailin', name: '명지에일린의뜰', region: '강서·명지', lawd: L(['강서구']), dong: ['명지동'], match: [['에일린']]},
+    {id: 'mj-central-1', name: '금강펜테리움센트럴파크1차', region: '강서·명지', lawd: L(['강서구']), dong: ['명지동'], match: [['1차', '센트럴파크']]},
+    {id: 'mj-noble-1', name: '대방노블랜드오션뷰1차', region: '강서·명지', lawd: L(['강서구']), dong: ['명지동'], match: [['노블랜드', '1차']]},
+    {id: 'mj-verdium-1', name: '호반베르디움1차', region: '강서·명지', lawd: L(['강서구']), dong: ['명지동'], match: [['베르디움', '1차']]},
+    {id: 'mj-noble-2', name: '대방노블랜드오션뷰2차', region: '강서·명지', lawd: L(['강서구']), dong: ['명지동'], match: [['노블랜드', '2차']]},
+    {id: 'mj-central-2', name: '금강펜테리움센트럴파크2차', region: '강서·명지', lawd: L(['강서구']), dong: ['명지동'], match: [['2차', '센트럴파크']]},
+    {id: 'mj-hyupsung', name: '명지협성휴포레', region: '강서·명지', lawd: L(['강서구']), dong: ['명지동'], match: [['협성휴포레']]},
+    {id: 'mj-pradium', name: '중흥S-클래스프라디움', region: '강서·명지', lawd: L(['강서구']), dong: ['명지동'], match: [['프라디움']]},
+    {id: 'mj-summit-2', name: '호반써밋명지국제(2차)', region: '강서·명지', lawd: L(['강서구']), dong: ['명지동'], match: [['베르디움', '2차'], ['호반', '써밋']]},
+    {id: 'mj-western', name: '명지더웨스턴', region: '강서·명지', lawd: L(['강서구']), dong: ['명지동'], match: [['더웨스턴']]},
+    {id: 'mj-central-3', name: '금강펜테리움센트럴파크3차', region: '강서·명지', lawd: L(['강서구']), dong: ['명지동'], match: [['센트럴파크3차']]},
+    {id: 'mj-eduocean', name: '중흥S-클래스에듀오션', region: '강서·명지', lawd: L(['강서구']), dong: ['명지동'], match: [['에듀오션']]},
+    {id: 'mj-ecomyeongji', name: 'e편한세상명지', region: '강서·명지', lawd: L(['강서구']), dong: ['명지동'], match: [['편한세상명지']]},
+    {id: 'mj-thehill', name: '더힐시그니처(부영)', region: '강서·명지', lawd: L(['강서구']), dong: ['명지동'], match: [['더힐시그니처']]},
+    {id: 'mj-greencore', name: '삼정그린코아더베스트', region: '강서·명지', lawd: L(['강서구']), dong: ['명지동'], match: [['그린코아더베스트']]},
+    {id: 'myeongji-sharp-2', name: '더샵명지퍼스트월드2단지', region: '강서·명지', lawd: L(['강서구']), dong: ['명지동'], match: [['퍼스트월드', '2단지']]},
+    {id: 'myeongji-sharp-3', name: '더샵명지퍼스트월드3단지', region: '강서·명지', lawd: L(['강서구']), dong: ['명지동'], match: [['퍼스트월드', '3단지']]},
+    {id: 'mj-sweet', name: '스위트팰리스', region: '강서·명지', lawd: L(['강서구']), dong: ['명지동'], match: [['스위트팰리스']]},
+    {id: 'mj-terrace', name: '중흥S-클래스더테라스', region: '강서·명지', lawd: L(['강서구']), match: [['더테라스']]},
+    {id: 'eco-centerpoint', name: 'e편한세상에코델타센터포인트', region: '강서·에코델타', lawd: L(['강서구']), match: [['에코델타센터포인트']]},
+    {id: 'eco-xi', name: '강서자이에코델타', region: '강서·에코델타', lawd: L(['강서구']), match: [['자이에코델타']]},
+    {id: 'eco-verhill', name: '에코델타더베르힐', region: '강서·에코델타', lawd: L(['강서구']), match: [['더베르힐']]},
+    {id: 'eco-dietre-first', name: '디에트르더퍼스트', region: '강서·에코델타', lawd: L(['강서구']), match: [['디에트르더퍼스트']]},
+    {id: 'eco-sclass', name: '중흥S-클래스에코델타시티', region: '강서·에코델타', lawd: L(['강서구']), match: [['클래스에코델타시티']]},
+    {id: 'eco-atera', name: '에코델타시티아테라', region: '강서·에코델타', lawd: L(['강서구']), match: [['아테라']]},
+    {id: 'eco-riverkumkang', name: '금강펜테리움에코리버', region: '강서·에코델타', lawd: L(['강서구']), match: [['에코리버']]},
+    {id: 'eco-rivercity', name: '중흥S-클래스리버시티', region: '강서·에코델타', lawd: L(['강서구']), match: [['리버시티']]},
+    {id: 'eco-hobansummit', name: '호반써밋스마트시티', region: '강서·에코델타', lawd: L(['강서구']), match: [['호반써밋스마트시티']]},
+    {id: 'eco-sujain', name: '에코델타스마트시티수자인', region: '강서·에코델타', lawd: L(['강서구']), match: [['수자인']]},
+    {id: 'eco-centerpark', name: '푸르지오센터파크', region: '강서·에코델타', lawd: L(['강서구']), match: [['푸르지오센터파크']]},
+    {id: 'eco-prugio-rin', name: '푸르지오린', region: '강서·에코델타', lawd: L(['강서구']), match: [['푸르지오린']]},
+    {id: 'eco-granluce', name: '디에트르그랑루체', region: '강서·에코델타', lawd: L(['강서구']), match: [['그랑루체']]},
+    {id: 'eco-eduriver', name: '중흥S-클래스에듀리버', region: '강서·에코델타', lawd: L(['강서구']), match: [['에듀리버']]},
+    {id: 'eco-elium', name: '대방엘리움', region: '강서·에코델타', lawd: L(['강서구']), match: [['엘리움']]},
+    {id: 'eco-trepark', name: '푸르지오트레파크', region: '강서·에코델타', lawd: L(['강서구']), match: [['트레파크']]},
+    {id: 'eco-rosebien', name: '엘가로제비앙', region: '강서·에코델타', lawd: L(['강서구']), match: [['로제비앙']]},
   ];
 
   const EP = {
